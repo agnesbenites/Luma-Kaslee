@@ -41,9 +41,9 @@ type GradeItem = {
 };
 
 type Props = {
-  aluno: { nome: string; turma: string; serie: string };
-  atividades: Atividade[];
-  grade: GradeItem[];
+  aluno?: { nome?: string; turma?: string; serie?: string };
+  atividades?: Atividade[];  // ← opcional
+  grade?: GradeItem[];         // ← opcional
 };
 
 function inicioDoDia(d: Date) {
@@ -61,7 +61,11 @@ function toLocalDate(isoString: string) {
   return new Date(year, month - 1, day);
 }
 
-export default function CalendarioAlunoPage({ aluno, atividades, grade }: Props) {
+export default function CalendarioAlunoPage({ aluno, atividades: atividadesProp, grade: gradeProp }: Props) {
+  // ── FALLBACKS: garante que sempre sejam arrays ──
+  const atividades = atividadesProp || [];
+  const grade = gradeProp || [];
+
   const hoje = new Date();
   const [mes, setMes] = useState(hoje.getMonth());
   const [ano, setAno] = useState(hoje.getFullYear());
@@ -131,6 +135,11 @@ export default function CalendarioAlunoPage({ aluno, atividades, grade }: Props)
     feriados: feriadosDoDia(diaSelecionado),
   } : { atividades: [], grade: [], feriados: [] };
 
+  // ── SAFE ACCESS: info do aluno com fallback ──
+  const alunoTurma = aluno?.turma || "Turma não informada";
+  const alunoSerie = aluno?.serie || "";
+  const alunoInfo = alunoTurma + (alunoSerie ? ` · ${alunoSerie}` : "");
+
   return (
     <div className="min-h-screen px-4 py-8" style={{ background: "linear-gradient(135deg, #0D0720 0%, #1A0D40 60%, #2D1B69 100%)" }}>
       <div className="mx-auto max-w-4xl">
@@ -140,7 +149,7 @@ export default function CalendarioAlunoPage({ aluno, atividades, grade }: Props)
           <div>
             <h1 className="text-2xl font-bold text-white">Calendário</h1>
             <p className="text-sm mt-0.5" style={{ color: "#C4B5FD" }}>
-              {aluno.turma} · {aluno.serie}
+              {alunoInfo}
             </p>
           </div>
           <Link

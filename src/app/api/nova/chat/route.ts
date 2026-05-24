@@ -5,9 +5,20 @@ import { moderarMensagem, registrarBloqueio } from "@/lib/moderacao";
 import { verificarTempoNova, registrarTempoNova } from "@/lib/nova-timer";
 import { prisma } from "@/lib/prisma";
 import Groq from "groq-sdk";
+import {
+  construirMensagensSeguras,
+  sanitizarRespostaIA,
+  gerarRespostaBloqueio,
+  analisarRiscoInjection,
+  validarResumoIA,
+  gerarResumoSeguro,
+} from "@/lib/seguranca";
+import { verificarSuspeita, registrarTentativaInjection } from "@/lib/rate-limit-seguranca";
 
 const groq = new Groq({ apiKey: process.env.GROQ_API_KEY });
 
+// ── SYSTEM BASE IMUTÁVEL ──
+// NUNCA concatenamos dados dinâmicos aqui
 const SYSTEM_BASE = `Você é a Nova, uma IA de revisão educacional socrática criada pela Kaslee para o Brasil.
 
 REGRAS ABSOLUTAS:
@@ -34,7 +45,7 @@ export async function POST(req: NextRequest) {
 
   const alunoId = (session.user as any).id;
 
-  // Rate limit
+  // ── Rate limit padrão ──
   const { success: dentroDoLimite } = await rateLimitChat.limit(alunoId);
   if (!dentroDoLimite) {
     return NextResponse.json({
@@ -43,7 +54,7 @@ export async function POST(req: NextRequest) {
     }, { status: 429 });
   }
 
-  // Limite de tempo
+  // ── Limite de tempo ──
   const { permitido, minutosRestantes } = await verificarTempoNova(alunoId);
   if (!permitido) {
     return NextResponse.json({
@@ -52,13 +63,54 @@ export async function POST(req: NextRequest) {
     }, { status: 429 });
   }
 
-  const { mensagem, historico = [], modo, sessaoId, materialId } = await req.json();
+  const body = await req.json();
 
-  // Moderação
-  if (mensagem !== "início") {
+  // ── HOTFIX: Extrai mensagem do body com fallback ──
+  // O frontend pode enviar como 'mensagem' ou dentro do histórico
+  let mensagem = body.mensagem;
+
+  // Se não tem 'mensagem' direta, tenta extrair da última mensagem do histórico
+  if (mensagem === undefined && Array.isArray(body.mensagens) && body.mensagens.length > 0) {
+    const ultima = body.mensagens[body.mensagens.length - 1];
+    if (ultima && typeof ultima.content === "string") {
+      mensagem = ultima.content;
+    }
+  }
+
+  // Fallback final
+  if (mensagem === undefined || mensagem === null) {
+    mensagem = "";
+  }
+
+  const { historico = [], modo, sessaoId, materialId } = body;
+
+  // ── MODERAÇÃO + ANTI-INJECTION ──
+  // Só modera se mensagem não for vazia (fluxo de início pode ser vazio)
+  if (mensagem && typeof mensagem === "string" && mensagem.trim().length > 0) {
     const moderacao = moderarMensagem(mensagem);
     if (!moderacao.seguro) {
-      await registrarBloqueio({ alunoId, mensagem, motivo: moderacao.motivo ?? "Conteúdo bloqueado" });
+      // Registra tentativa e atualiza score de suspeita
+      if (moderacao.categoria === "INJECTION") {
+        registrarTentativaInjection(alunoId, moderacao.scoreInjection || 3.0, moderacao.motivo || "injection");
+      }
+
+      await registrarBloqueio({
+        alunoId,
+        mensagem,
+        motivo: moderacao.motivo ?? "Conteúdo bloqueado",
+        categoria: moderacao.categoria,
+        scoreInjection: moderacao.scoreInjection,
+      });
+
+      // Verifica se usuário está em nível crítico de suspeita
+      const suspeita = verificarSuspeita(alunoId, 0);
+      if (suspeita.acao === "BLOQUEAR_TEMP" || suspeita.acao === "BLOQUEAR_PERM") {
+        return NextResponse.json({
+          error: suspeita.mensagem,
+          tipo: "SEGURANCA",
+        }, { status: 403 });
+      }
+
       return NextResponse.json({
         error: "Essa mensagem não pode ser processada aqui. Vamos focar no seu estudo?",
         tipo: "MODERACAO",
@@ -66,7 +118,7 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Busca contexto do material selecionado
+  // ── Busca contexto do material ──
   let contextoMaterial = "";
   let tituloMaterial = "";
 
@@ -86,7 +138,7 @@ ${material.conteudo ? `\nConteúdo do material:\n${material.conteudo.substring(0
     }
   }
 
-  // Busca contexto da sessão da Luma se houver
+  // ── Busca contexto da sessão da Luma ──
   let contextoSessao = "";
   if (sessaoId) {
     const interacao = await prisma.interacao.findFirst({
@@ -94,37 +146,50 @@ ${material.conteudo ? `\nConteúdo do material:\n${material.conteudo.substring(0
       include: { sessao: { select: { titulo: true, ancora: true } } },
     });
     if (interacao) {
+      // VALIDA RESUMO ANTES DE REINJETAR
+      const resumoValidado = validarResumoIA(interacao.resumo || "");
+      const resumoSeguro = resumoValidado.valido
+        ? (resumoValidado.textoLimpo || "")
+        : "";
+
+      if (!resumoValidado.valido && interacao.resumo) {
+        console.warn(`[SEGURANÇA] Resumo de sessão invalidado para aluno ${alunoId}: ${resumoValidado.erro}`);
+      }
+
       contextoSessao = `
 SESSÃO RECENTE DA LUMA: "${interacao.sessao.titulo}"
 Âncora de aprendizado: ${interacao.sessao.ancora}
-${interacao.resumo ? `Resumo da sessão: ${interacao.resumo}` : ""}
+${resumoSeguro ? `Resumo da sessão: ${resumoSeguro}` : ""}
       `.trim();
     }
   }
 
-  // Monta system prompt completo
-  let systemPrompt = SYSTEM_BASE;
-  if (modo) systemPrompt += `\n\nMODO ATIVO: ${modo}`;
-  if (contextoMaterial) systemPrompt += `\n\n${contextoMaterial}`;
-  if (contextoSessao) systemPrompt += `\n\n${contextoSessao}`;
-  if (tituloMaterial) {
-    systemPrompt += `\n\nINSTRUÇÃO: O aluno está revisando "${tituloMaterial}". Baseie todas as perguntas neste material.`;
-  }
-
-  const historicoLimitado = historico.slice(-10);
+  // ── CONSTRÓI MENSAGENS SEGURAS ──
+  // Usa a função centralizada que separa instruções de dados
+  const messages = construirMensagensSeguras({
+    systemBase: SYSTEM_BASE,
+    modo,
+    contextoMaterial,
+    contextoSessao,
+    tituloMaterial,
+    historico,
+    mensagemAtual: mensagem,
+    maxHistorico: 6,
+  });
 
   try {
     const resposta = await groq.chat.completions.create({
       model: "llama-3.1-8b-instant",
       max_tokens: 1000,
-      messages: [
-        { role: "system", content: systemPrompt },
-        ...historicoLimitado,
-        { role: "user", content: mensagem === "início" ? "Olá! Pode começar a sessão de revisão." : mensagem },
-      ],
+      temperature: 0.2,  // Mais previsível, menos criativo
+      messages: messages as any,
     });
 
-    const texto = resposta.choices[0]?.message?.content ?? "";
+    let texto = resposta.choices[0]?.message?.content ?? "";
+
+    // ── SANITIZA RESPOSTA ANTES DE ENVIAR AO FRONT ──
+    texto = sanitizarRespostaIA(texto);
+
     await registrarTempoNova(alunoId, 1);
 
     return NextResponse.json({ resposta: texto, minutosRestantes: minutosRestantes - 1 });

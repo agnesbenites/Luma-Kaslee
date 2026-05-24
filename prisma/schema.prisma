@@ -305,3 +305,17 @@ model Parecer {
   criadoEm  DateTime @default(now())
   atualizadoEm DateTime @updatedAt
 }
+
+model Notificacao {
+  id        String   @id @default(cuid())
+  userId    String
+  userRole  String
+  tipo      String   // "SESSAO_CONCLUIDA" | "PARECER_SALVO" | "RISCO_SEGURANCA"
+  titulo    String
+  mensagem  String
+  lida      Boolean  @default(false)
+  link      String?
+  criadoEm  DateTime @default(now())
+
+  @@index([userId, lida])
+}

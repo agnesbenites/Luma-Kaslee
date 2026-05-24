@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 
 // ─── Types ───────────────────────────────────────────────────────────────────
-type Aba = "home" | "nova" | "luma";
+type Aba = "home" | "nova" | "luma" | "particular";
 
 // ─── Hooks ───────────────────────────────────────────────────────────────────
 function useInView(threshold = 0.15) {
@@ -104,7 +104,7 @@ export default function LandingPage() {
         </button>
 
         <div style={{ display: "flex", alignItems: "center", gap: "2rem" }}>
-          {(["nova", "luma"] as Aba[]).map((aba) => (
+          {(["nova", "luma", "particular"] as Aba[]).map((aba) => (
             <button
               key={aba}
               onClick={() => setAbaAtiva(aba)}
@@ -115,7 +115,7 @@ export default function LandingPage() {
                 fontWeight: abaAtiva === aba ? 700 : 400,
                 letterSpacing: "0.04em",
                 color: abaAtiva === aba
-                  ? aba === "nova" ? "#F5C542" : "#8B5CF6"
+                  ? aba === "nova" ? "#F5C542" : aba === "particular" ? "#2E86AB" : "#8B5CF6"
                   : isDark ? "rgba(240,235,248,0.55)" : "rgba(26,10,61,0.5)",
                 background: "none",
                 border: "none",
@@ -174,6 +174,7 @@ export default function LandingPage() {
         {abaAtiva === "home" && <SectionHome setAba={setAbaAtiva} />}
         {abaAtiva === "nova" && <SectionNova />}
         {abaAtiva === "luma" && <SectionLuma />}
+        {abaAtiva === "particular" && <SectionParticular />}
       </main>
     </div>
   );
@@ -902,6 +903,371 @@ function SectionLuma() {
             boxShadow: "0 8px 32px rgba(45,27,105,0.2)",
           }}>
             Começar com a Luma →
+          </Link>
+        </Reveal>
+      </section>
+    </div>
+  );
+}
+// ═══════════════════════════════════════════════════════════════════
+//  PARTICULAR
+// ═══════════════════════════════════════════════════════════════════
+function SectionParticular() {
+  const PETROL = "#1B4F72";
+  const PETROL_LIGHT = "#2E86AB";
+  const ACCENT = "#F0C040";
+
+  return (
+    <div style={{ color: "#0D2D42" }}>
+      {/* Hero */}
+      <section style={{
+        minHeight: "100vh",
+        display: "flex",
+        alignItems: "center",
+        padding: "8rem 2rem 5rem",
+        background: "#F0F7FC",
+        position: "relative",
+        overflow: "hidden",
+      }}>
+        <div style={{
+          position: "absolute", inset: 0,
+          background: "radial-gradient(ellipse 60% 50% at 70% 50%, rgba(46,134,171,0.1) 0%, transparent 70%)",
+          pointerEvents: "none",
+        }} />
+        <div style={{ maxWidth: "1100px", margin: "0 auto", display: "grid", gridTemplateColumns: "1fr 1fr", gap: "5rem", alignItems: "center", width: "100%" }}>
+          <div>
+            <Reveal>
+              <div style={{ fontSize: "0.72rem", letterSpacing: "0.16em", textTransform: "uppercase", color: PETROL_LIGHT, marginBottom: "1.5rem" }}>
+                Luma Particular · Professores autônomos
+              </div>
+              <h1 style={{ fontSize: "clamp(2.5rem, 5vw, 4.5rem)", fontWeight: 700, lineHeight: 1.05, letterSpacing: "-0.03em", marginBottom: "1.5rem", color: PETROL }}>
+                Ensine qualquer<br /><em style={{ color: PETROL_LIGHT }}>coisa.</em><br />Com método.
+              </h1>
+              <p style={{ fontSize: "1.05rem", lineHeight: 1.7, color: "rgba(13,45,66,0.65)", marginBottom: "2.5rem", maxWidth: "420px" }}>
+                Do tricô ao Python, do inglês ao violão — a Luma Particular dá ao professor autônomo a estrutura pedagógica que antes só as grandes escolas tinham.
+              </p>
+            </Reveal>
+            <Reveal delay={150}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "1.25rem" }}>
+                {[
+                  { icon: "🧩", title: "Qualquer matéria, qualquer nível", desc: "Você define a área e as habilidades. A IA conduz as sessões com o seu aluno no método socrático." },
+                  { icon: "📅", title: "Agenda integrada", desc: "Organize suas sessões, receba confirmações e nunca mais perca um horário com aluno particular." },
+                  { icon: "📊", title: "Feedback automático pós-sessão", desc: "Após cada aula, a Luma gera um resumo do progresso do aluno. Você revisa e envia aos responsáveis." },
+                  { icon: "✦", title: "A Nova trabalha entre as aulas", desc: "Seu aluno usa a Nova para revisar, tirar dúvidas e praticar — entre um encontro e outro." },
+                ].map(({ icon, title, desc }) => (
+                  <div key={title} style={{ display: "flex", gap: "1rem", alignItems: "flex-start" }}>
+                    <div style={{
+                      width: "2.2rem", height: "2.2rem", flexShrink: 0,
+                      background: `${PETROL}15`,
+                      borderRadius: "8px",
+                      display: "flex", alignItems: "center", justifyContent: "center",
+                      fontSize: "1rem",
+                    }}>{icon}</div>
+                    <div>
+                      <div style={{ fontSize: "0.9rem", fontWeight: 700, marginBottom: "0.2rem", color: PETROL }}>{title}</div>
+                      <div style={{ fontSize: "0.82rem", color: "rgba(13,45,66,0.5)", lineHeight: 1.55 }}>{desc}</div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+            <Reveal delay={250}>
+              <div style={{ marginTop: "2.5rem", display: "flex", gap: "1rem", flexWrap: "wrap" }}>
+                <Link href="/cadastro/professor" style={{
+                  padding: "0.9rem 2rem",
+                  background: PETROL,
+                  color: "#fff",
+                  borderRadius: "999px",
+                  fontFamily: "'Georgia', serif",
+                  fontStyle: "italic",
+                  fontSize: "0.95rem",
+                  fontWeight: 700,
+                  textDecoration: "none",
+                  boxShadow: `0 8px 28px ${PETROL}30`,
+                }}>
+                  Começar grátis →
+                </Link>
+                <Link href="/planos" style={{
+                  padding: "0.9rem 2rem",
+                  background: "transparent",
+                  color: PETROL,
+                  borderRadius: "999px",
+                  fontFamily: "'Georgia', serif",
+                  fontStyle: "italic",
+                  fontSize: "0.95rem",
+                  fontWeight: 500,
+                  textDecoration: "none",
+                  border: `1.5px solid ${PETROL}44`,
+                }}>
+                  Ver planos
+                </Link>
+              </div>
+            </Reveal>
+          </div>
+
+          {/* Mock painel */}
+          <Reveal delay={200}>
+            <div style={{
+              background: "#fff",
+              borderRadius: "24px",
+              padding: "2rem",
+              border: `1px solid ${PETROL}22`,
+              boxShadow: `0 20px 60px ${PETROL}12`,
+              display: "flex",
+              flexDirection: "column",
+              gap: "1rem",
+            }}>
+              <div style={{ fontSize: "0.65rem", letterSpacing: "0.12em", textTransform: "uppercase", color: `${PETROL}66`, marginBottom: "4px" }}>
+                Painel do Professor · Sessão ao vivo
+              </div>
+              {/* Aluno cards */}
+              {[
+                { nome: "Mariana S.", materia: "Inglês · B2", progresso: 72, status: "Em sessão" },
+                { nome: "João P.", materia: "Python · Iniciante", progresso: 45, status: "Sessão amanhã" },
+                { nome: "Sofia L.", materia: "Crochê · Básico", progresso: 88, status: "Revisando com Nova" },
+                { nome: "Rafael M.", materia: "Matemática · 9º ano", progresso: 61, status: "Aguardando agenda" },
+              ].map(({ nome, materia, progresso, status }) => (
+                <div key={nome} style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "12px",
+                  padding: "12px",
+                  background: "#F0F7FC",
+                  borderRadius: "12px",
+                }}>
+                  <div style={{
+                    width: "36px", height: "36px",
+                    borderRadius: "50%",
+                    background: PETROL,
+                    color: "#fff",
+                    display: "flex", alignItems: "center", justifyContent: "center",
+                    fontSize: "0.8rem", fontWeight: 700,
+                    flexShrink: 0,
+                  }}>
+                    {nome.charAt(0)}
+                  </div>
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "4px" }}>
+                      <span style={{ fontSize: "0.82rem", fontWeight: 600, color: PETROL }}>{nome}</span>
+                      <span style={{ fontSize: "0.7rem", color: `${PETROL}88` }}>{progresso}%</span>
+                    </div>
+                    <div style={{ fontSize: "0.72rem", color: `${PETROL}66`, marginBottom: "6px" }}>{materia}</div>
+                    <div style={{ height: "3px", background: `${PETROL}18`, borderRadius: "2px" }}>
+                      <div style={{ width: `${progresso}%`, height: "100%", background: PETROL_LIGHT, borderRadius: "2px" }} />
+                    </div>
+                  </div>
+                  <div style={{
+                    fontSize: "0.65rem",
+                    padding: "3px 8px",
+                    borderRadius: "999px",
+                    background: status === "Em sessão" ? `${PETROL}18` : "#F0F7FC",
+                    color: status === "Em sessão" ? PETROL : `${PETROL}88`,
+                    border: `1px solid ${PETROL}22`,
+                    whiteSpace: "nowrap",
+                    flexShrink: 0,
+                  }}>
+                    {status}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Reveal>
+        </div>
+      </section>
+
+      {/* Para quem */}
+      <section style={{ padding: "7rem 2rem", background: "#fff" }}>
+        <div style={{ maxWidth: "1100px", margin: "0 auto" }}>
+          <Reveal>
+            <p style={{ fontSize: "0.72rem", letterSpacing: "0.16em", textTransform: "uppercase", color: PETROL_LIGHT, marginBottom: "1rem" }}>
+              Para quem é o Luma Particular
+            </p>
+            <h2 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", fontWeight: 700, lineHeight: 1.15, letterSpacing: "-0.02em", marginBottom: "3.5rem", color: PETROL }}>
+              Qualquer professor.<br />Qualquer conhecimento.
+            </h2>
+          </Reveal>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "1.25rem" }}>
+            {[
+              { emoji: "🌍", area: "Idiomas", exemplos: "Inglês, Espanhol, Francês, Mandarim, Japonês" },
+              { emoji: "📐", area: "Reforço Escolar", exemplos: "Matemática, Física, Química, Biologia, História" },
+              { emoji: "💻", area: "Tecnologia", exemplos: "Python, JavaScript, Design, UX, Excel avançado" },
+              { emoji: "🎵", area: "Artes & Música", exemplos: "Violão, Piano, Canto, Pintura, Desenho técnico" },
+              { emoji: "🧶", area: "Artesanato & Ofícios", exemplos: "Crochê, Tricô, Costura, Culinária, Fotografia" },
+              { emoji: "💼", area: "Negócios & Carreira", exemplos: "Oratória, Gestão, Finanças pessoais, Marketing" },
+            ].map(({ emoji, area, exemplos }, i) => (
+              <Reveal key={area} delay={i * 60}>
+                <div style={{
+                  background: "#F0F7FC",
+                  borderRadius: "16px",
+                  padding: "1.5rem",
+                  border: `1px solid ${PETROL}18`,
+                  height: "100%",
+                }}>
+                  <div style={{ fontSize: "1.5rem", marginBottom: "8px" }}>{emoji}</div>
+                  <h3 style={{ fontSize: "0.95rem", fontWeight: 700, color: PETROL, marginBottom: "6px" }}>{area}</h3>
+                  <p style={{ fontSize: "0.78rem", color: `${PETROL}88`, lineHeight: 1.6 }}>{exemplos}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Diferencial */}
+      <section style={{ padding: "7rem 2rem", background: "#F0F7FC" }}>
+        <div style={{ maxWidth: "960px", margin: "0 auto" }}>
+          <Reveal>
+            <p style={{ fontSize: "0.72rem", letterSpacing: "0.16em", textTransform: "uppercase", color: PETROL_LIGHT, marginBottom: "1rem" }}>
+              Por que a Luma Particular é diferente
+            </p>
+            <h2 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", fontWeight: 700, letterSpacing: "-0.02em", marginBottom: "3rem", color: PETROL }}>
+              O Ensinei cria a aula.<br /><em style={{ color: PETROL_LIGHT }}>A Luma conduz o aprendizado.</em>
+            </h2>
+          </Reveal>
+
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1.5rem" }}>
+            <Reveal>
+              <div style={{
+                background: "#fff",
+                borderRadius: "20px",
+                padding: "2rem",
+                border: `1px solid ${PETROL}18`,
+              }}>
+                <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.1em", color: "#AAB8C2", marginBottom: "1rem" }}>
+                  Outras ferramentas
+                </p>
+                {[
+                  "Gera planos de aula automaticamente",
+                  "IA faz o trabalho pelo professor",
+                  "Aluno usa fora da sessão sem estrutura",
+                  "Professor vira espectador da IA",
+                  "Conteúdo genérico, não personalizado",
+                ].map(item => (
+                  <div key={item} style={{ display: "flex", gap: "8px", marginBottom: "10px", alignItems: "flex-start" }}>
+                    <span style={{ color: "#F87171", marginTop: "2px", flexShrink: 0 }}>✗</span>
+                    <span style={{ fontSize: "0.85rem", color: "#6B8799" }}>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+            <Reveal delay={100}>
+              <div style={{
+                background: PETROL,
+                borderRadius: "20px",
+                padding: "2rem",
+                color: "#fff",
+                boxShadow: `0 20px 60px ${PETROL}30`,
+              }}>
+                <p style={{ fontSize: "0.72rem", textTransform: "uppercase", letterSpacing: "0.1em", color: `${ACCENT}cc`, marginBottom: "1rem" }}>
+                  Luma Particular
+                </p>
+                {[
+                  "Você coloca o conteúdo, a IA potencializa",
+                  "Método socrático — aluno pensa, não recebe resposta",
+                  "Nova revisa com o aluno entre as aulas",
+                  "Professor continua central no aprendizado",
+                  "Habilidades definidas por você para cada aluno",
+                ].map(item => (
+                  <div key={item} style={{ display: "flex", gap: "8px", marginBottom: "10px", alignItems: "flex-start" }}>
+                    <span style={{ color: ACCENT, marginTop: "2px", flexShrink: 0 }}>✓</span>
+                    <span style={{ fontSize: "0.85rem", color: "rgba(255,255,255,0.85)" }}>{item}</span>
+                  </div>
+                ))}
+              </div>
+            </Reveal>
+          </div>
+        </div>
+      </section>
+
+      {/* Preços */}
+      <section style={{ padding: "7rem 2rem", background: "#fff" }}>
+        <div style={{ maxWidth: "900px", margin: "0 auto" }}>
+          <Reveal>
+            <p style={{ fontSize: "0.72rem", letterSpacing: "0.16em", textTransform: "uppercase", color: PETROL_LIGHT, marginBottom: "1rem" }}>
+              Planos
+            </p>
+            <h2 style={{ fontSize: "clamp(2rem, 4vw, 3rem)", fontWeight: 700, letterSpacing: "-0.02em", marginBottom: "3.5rem", color: PETROL }}>
+              Comece grátis.<br />Cresça sem limites.
+            </h2>
+          </Reveal>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "1.5rem" }}>
+            {[
+              { plano: "Starter", preco: "R$ 49,90/mês", sub: "até 35 alunos", items: ["Painel de alunos", "Sessões com IA socrática", "Nova para revisão", "30 dias grátis"], destaque: false },
+              { plano: "Pro", preco: "R$ 89,90/mês", sub: "até 80 alunos", items: ["Tudo do Starter", "Agenda integrada", "Feedback automático pós-sessão", "Habilidades personalizadas por aluno"], destaque: true },
+              { plano: "Ilimitado", preco: "R$ 149,90/mês", sub: "alunos ilimitados", items: ["Tudo do Pro", "Alunos ilimitados", "Relatório mensal avançado", "Suporte prioritário"], destaque: false },
+            ].map(({ plano, preco, sub, items, destaque }, i) => (
+              <Reveal key={plano} delay={i * 80}>
+                <div style={{
+                  background: destaque ? PETROL : "#F0F7FC",
+                  color: destaque ? "#fff" : PETROL,
+                  borderRadius: "20px",
+                  padding: "2rem",
+                  border: destaque ? "none" : `1px solid ${PETROL}22`,
+                  height: "100%",
+                  display: "flex",
+                  flexDirection: "column",
+                  boxShadow: destaque ? `0 20px 60px ${PETROL}30` : "none",
+                }}>
+                  <h3 style={{ fontSize: "1.05rem", fontWeight: 700, marginBottom: "4px" }}>{plano}</h3>
+                  <p style={{ fontSize: "0.75rem", opacity: 0.6, marginBottom: "16px" }}>{sub}</p>
+                  <div style={{ fontSize: "1.5rem", fontWeight: 700, letterSpacing: "-0.02em", marginBottom: "20px" }}>{preco}</div>
+                  <ul style={{ listStyle: "none", padding: 0, margin: "0 0 24px", display: "flex", flexDirection: "column", gap: "8px" }}>
+                    {items.map(item => (
+                      <li key={item} style={{ fontSize: "0.84rem", opacity: destaque ? 0.9 : 0.75, display: "flex", gap: "8px" }}>
+                        <span style={{ color: destaque ? ACCENT : PETROL_LIGHT, flexShrink: 0 }}>✓</span>
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <Link href="/cadastro/professor" style={{
+                    display: "block",
+                    padding: "10px",
+                    borderRadius: "999px",
+                    textAlign: "center",
+                    textDecoration: "none",
+                    fontSize: "0.875rem",
+                    fontWeight: 700,
+                    fontFamily: "'Georgia', serif",
+                    fontStyle: "italic",
+                    background: destaque ? ACCENT : PETROL,
+                    color: destaque ? PETROL : "#fff",
+                    marginTop: "auto",
+                  }}>
+                    Começar →
+                  </Link>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA */}
+      <section style={{ padding: "7rem 2rem", background: PETROL, textAlign: "center", color: "#fff" }}>
+        <Reveal>
+          <p style={{ fontSize: "0.72rem", letterSpacing: "0.16em", textTransform: "uppercase", color: "rgba(255,255,255,0.4)", marginBottom: "1.5rem" }}>
+            Luma Particular · Para professores autônomos
+          </p>
+          <h2 style={{ fontSize: "clamp(2rem, 5vw, 4rem)", fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.03em", marginBottom: "1.5rem" }}>
+            Seu aluno aprende mais<br /><em style={{ color: ACCENT }}>entre as suas aulas.</em>
+          </h2>
+          <p style={{ fontSize: "1.05rem", color: "rgba(255,255,255,0.6)", maxWidth: "460px", margin: "0 auto 3rem", lineHeight: 1.65 }}>
+            30 dias grátis, sem cartão de crédito. Comece hoje.
+          </p>
+          <Link href="/cadastro/professor" style={{
+            display: "inline-block",
+            padding: "1rem 2.5rem",
+            background: ACCENT,
+            color: PETROL,
+            borderRadius: "999px",
+            fontFamily: "'Georgia', serif",
+            fontStyle: "italic",
+            fontSize: "1.05rem",
+            fontWeight: 700,
+            textDecoration: "none",
+            boxShadow: `0 8px 32px ${ACCENT}44`,
+          }}>
+            Criar minha conta grátis →
           </Link>
         </Reveal>
       </section>

@@ -66,7 +66,7 @@ export default function NovaChatUI({ sessaoId }: { sessaoId?: string }) {
       const res = await fetch("/api/nova/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ mensagens: novasMensagens, modo, sessaoId: sessaoId || null }),
+        body: JSON.stringify({ mensagem: conteudo, mensagens: novasMensagens, modo, sessaoId: sessaoId || null }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Erro");

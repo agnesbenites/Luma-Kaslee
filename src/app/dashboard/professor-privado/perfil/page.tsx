@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2, Save, Lock, User, BookOpen } from "lucide-react";
 
 type Perfil = {
@@ -21,8 +22,10 @@ const AREAS = [
 ];
 
 export default function PerfilPrivadoPage() {
+  const router = useRouter();
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [carregando, setCarregando] = useState(true);
+  const [erroAuth, setErroAuth] = useState("");
   const [salvando, setSalvando] = useState(false);
   const [form, setForm] = useState({ nome: "", area: "", bio: "" });
   const [senhas, setSenhas] = useState({ senhaAtual: "", novaSenha: "", confirmar: "" });
@@ -33,13 +36,25 @@ export default function PerfilPrivadoPage() {
 
   useEffect(() => {
     fetch("/api/professor-privado/perfil")
-      .then((r) => r.json())
+      .then((r) => {
+        if (r.status === 401) {
+          setErroAuth("Sessão expirada. Redirecionando...");
+          setTimeout(() => router.replace("/login"), 2000);
+          return null;
+        }
+        return r.json();
+      })
       .then((data) => {
+        if (!data) return;
+        if (data.error) {
+          setErroAuth(data.error);
+          return;
+        }
         setPerfil(data);
         setForm({ nome: data.nome || "", area: data.area || "", bio: data.bio || "" });
       })
       .finally(() => setCarregando(false));
-  }, []);
+  }, [router]);
 
   async function handleSalvar() {
     setSalvando(true);
@@ -87,7 +102,32 @@ export default function PerfilPrivadoPage() {
     </div>
   );
 
-  if (!perfil) return null;
+  // ── MOSTRA ERRO DE AUTENTICAÇÃO EM VEZ DE TELA EM BRANCO ──
+  if (erroAuth) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <Loader2 size={28} className="animate-spin text-[#2D1B69] mb-4" />
+        <p className="text-sm text-gray-500">{erroAuth}</p>
+      </div>
+    );
+  }
+
+  // ── MOSTRA MENSAGEM AMIGÁVEL SE PERFIL NÃO ENCONTRADO ──
+  if (!perfil) {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center">
+        <User size={40} className="text-gray-300 mb-4" />
+        <p className="text-lg font-semibold text-gray-600">Perfil não encontrado</p>
+        <p className="text-sm text-gray-400 mt-2">Faça login novamente para acessar.</p>
+        <button
+          onClick={() => router.replace("/login")}
+          className="mt-4 px-5 py-2 bg-[#2D1B69] text-white rounded-xl text-sm font-bold hover:opacity-90"
+        >
+          Ir para o login
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6 max-w-2xl">

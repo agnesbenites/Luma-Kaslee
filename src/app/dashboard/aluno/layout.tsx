@@ -8,7 +8,12 @@ export default async function AlunoLayout({
   children: React.ReactNode;
 }) {
   const session = await auth();
-  if (!session || (session.user as any).role !== "aluno") redirect("/login");
+
+  // ── CORREÇÃO: role vem como "ALUNO" ou "ALUNO_PRIVADO" do auth.ts ──
+  const role = (session?.user as any)?.role as string | undefined;
+  const isAluno = role === "ALUNO" || role === "ALUNO_PRIVADO";
+
+  if (!session || !isAluno) redirect("/login");
 
   return (
     <div className="flex h-screen bg-[#FAF9FF]">

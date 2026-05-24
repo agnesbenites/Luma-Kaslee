@@ -2,20 +2,26 @@ import { auth } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { BookOpen, Sparkles } from "lucide-react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import CalendarioAluno from "@/components/aluno/CalendarioAlunoPage";
 
 export default async function AlunoDashboard() {
   const session = await auth();
   const alunoId = (session?.user as any)?.id as string | undefined;
 
-  if (!session || !alunoId) return null;
+  // ── REDIRECIONA PRO LOGIN SE NÃO AUTENTICADO ──
+  if (!session || !alunoId) {
+    redirect("/login");
+  }
 
   const aluno = await prisma.aluno.findUnique({
     where: { id: alunoId },
     include: { turma: true },
   });
 
-  if (!aluno) return null;
+  if (!aluno) {
+    redirect("/login");
+  }
 
   const sessoes = await prisma.sessao.findMany({
     where: {
@@ -40,7 +46,7 @@ export default async function AlunoDashboard() {
 
         <p className="mt-1 text-sm text-[#8B7EC8]">
           {aluno.turma.nome} · {sessoes.length} sessão
-          {sessoes.length !== 1 ? "ões" : ""} ativa{sessoes.length !== 1 ? "s" : ""}
+          {sessoes.length !== 1 ? "ões" : "s"} ativa{sessoes.length !== 1 ? "s" : ""}
         </p>
       </div>
 

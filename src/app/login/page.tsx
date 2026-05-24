@@ -1,13 +1,17 @@
 "use client";
 
 import { useState } from "react";
-import { signIn, getSession } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Eye, EyeOff } from "lucide-react";
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { update } = useSession();  // ← Hook para forçar refresh da sessão
+
   const [email, setEmail] = useState("");
   const [senha, setSenha] = useState("");
   const [role, setRole] = useState("ESCOLA");
@@ -21,6 +25,7 @@ export default function LoginPage() {
     setErro("");
 
     try {
+      // ── ABORDAGEM 1: signIn com redirect: false + update() ──
       const result = await signIn("credentials", {
         email,
         senha,
@@ -33,25 +38,51 @@ export default function LoginPage() {
         return;
       }
 
-      // Busca a sessão real para pegar o role do JWT
-      const session = await getSession();
-      const roleReal = (session?.user as any)?.role;
+      // ── FORÇA ATUALIZAÇÃO DA SESSÃO NO CLIENT ──
+      // O update() invalida o cache e busca a sessão atualizada do servidor
+      await update();
+
+      // ── AGUARDA PROPAGAÇÃO DO COOKIE ──
+      // Pequeno delay para garantir que o cookie JWT foi setado e propagado
+      await new Promise((resolve) => setTimeout(resolve, 300));
+
+      // ── BUSCA SESSÃO ATUALIZADA ──
+      // Agora sim, o getSession (via fetch interno) vai retornar a sessão correta
+      const response = await fetch("/api/auth/session", {
+        credentials: "include",
+        cache: "no-store",
+      });
+      const session = await response.json();
+      const roleReal = session?.user?.role;
+
+      // ── REDIRECIONAMENTO SEGURO ──
+      // Usa router.replace() para evitar adicionar /login no histórico
+      let destino = "/dashboard";
 
       if (roleReal === "ESCOLA") {
-        window.location.href = "/dashboard/escola/visao-geral";
+        destino = "/dashboard/escola/visao-geral";
       } else if (roleReal === "PROFESSOR") {
-        window.location.href = "/dashboard/professor/agenda";
+        destino = "/dashboard/professor/agenda";
       } else if (roleReal === "PROFESSOR_PRIVADO") {
-        window.location.href = "/dashboard/professor-privado/visao-geral";
+        destino = "/dashboard/professor-privado/visao-geral";
       } else if (roleReal === "ALUNO" || roleReal === "ALUNO_PRIVADO") {
-        window.location.href = "/dashboard/aluno";
+        destino = "/dashboard/aluno";
       } else if (roleReal === "FAMILIA") {
-        window.location.href = "/dashboard/pais";
-      } else {
-        window.location.href = "/dashboard";
+        destino = "/dashboard/pais";
       }
-    } catch {
-      setErro("Ocorreu um erro inesperado.");
+
+      // router.replace() não adiciona /login no histórico de navegação
+      router.replace(destino);
+
+      // Força refresh da página para garantir que o middleware (se houver) 
+      // veja o cookie atualizado
+      setTimeout(() => {
+        router.refresh();
+      }, 100);
+
+    } catch (err) {
+      console.error("Erro no login:", err);
+      setErro("Ocorreu um erro inesperado. Tente novamente.");
       setCarregando(false);
     }
   }

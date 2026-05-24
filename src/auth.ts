@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { compare } from "bcryptjs";
 
 export const { auth, handlers, signIn, signOut } = NextAuth({
+  trustHost: true,  // ← PERMITE MÚLTIPLOS DOMÍNIOS (localhost + produção)
   pages: { signIn: "/login" },
   session: { strategy: "jwt" },
   providers: [

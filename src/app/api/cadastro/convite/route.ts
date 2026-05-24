@@ -26,7 +26,7 @@
         });
       }
  
-        // Marcar convite como usado
+       // Marcar convite como usado
       await prisma.convite.update({ where: { token }, data: { usado: true } });
  
       return NextResponse.json({ ok: true }, { status: 201 });
